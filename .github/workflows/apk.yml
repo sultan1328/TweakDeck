@@ -6,6 +6,44 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: unzip -q TweakDeckGlass.zip
+      - name: Apply customizations
+        run: |
+          cd CherryPick-Icons-0.3.11
+          sed -i 's#https://t.me/CherryPickIcons#https://t.me/sultan_1328#' app/src/main/java/com/cosmod/launcherglass/ui/MainActivity.kt
+          python3 - <<'PY'
+          import glob
+          B = "app/src/main/java/com/cosmod/launcherglass/"
+          def sub(path, pairs):
+              s = open(path, encoding="utf-8").read()
+              for old, new in pairs:
+                  assert old in s, (path, old)
+                  s = s.replace(old, new)
+              open(path, "w", encoding="utf-8").write(s)
+          sub(B + "ui/kbe/KbeDashboard.kt", [
+          ('''    group("contributors", R.string.ui_dashboard_authors) {
+              item {
+                  LinkedRow(stringResource(R.string.ui_dashboard_contributors), null, R.drawable.ic_section_people,
+                      SettingsScreen.CONTRIBUTORS, capture, open)
+              }
+          }
+          ''', ""),
+          ('Text("CherryPick",', 'Text("TweakDeckGlass",')])
+          sub(B + "ui/MainActivity.kt", [
+          ('"CherryPick Icons ${BuildConfig', '"TweakDeckGlass ${BuildConfig'),
+          ('"CherryPick-$filename.zip"', '"TweakDeckGlass-$filename.zip"'),
+          ('to "CherryPick",', 'to "TweakDeckGlass",')])
+          sub(B + "util/DiagnosticReport.kt", [
+          ('"CherryPick Icons ${BuildConfig', '"TweakDeckGlass ${BuildConfig'),
+          ('"CherryPick_report_$timestamp.zip"', '"TweakDeckGlass_report_$timestamp.zip"')])
+          for f in glob.glob("app/src/*/res/values*/*.xml"):
+              s = open(f, encoding="utf-8").read()
+              n = s.replace("CherryPick Icons", "TweakDeckGlass").replace("CherryPick", "TweakDeckGlass").replace("TweakDeck Glass", "TweakDeckGlass")
+              if n != s:
+                  open(f, "w", encoding="utf-8").write(n)
+          PY
+          if [ -d ../overlay ]; then cp -r ../overlay/. .; fi
+          P=app/src/main/res/drawable-nodpi
+          if [ -f $P/pic_launcher_artwork.png ]; then mv -f $P/pic_launcher_artwork.png $P/ic_launcher_artwork.png; fi
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - run: cd CherryPick-Icons-0.3.11 && chmod +x gradlew && ./gradlew assembleDebug
